@@ -7,7 +7,8 @@ import {
   AudioSource,
   pointerEventsSystem,
   InputAction,
-  Entity
+  Entity,
+  TextShape
 } from '@dcl/sdk/ecs'
 import { Vector3, Quaternion, Color3, Color4 } from '@dcl/sdk/math'
 import * as utils from '@dcl-sdk/utils'
@@ -83,25 +84,6 @@ function createBuilding() {
   })
   
   console.log("Edificio de 5 pisos creado")
-}
-
-// === LETRERO AGP ===
-function createAGPSign() {
-  const sign = engine.addEntity()
-  Transform.create(sign, {
-    position: Vector3.create(8, 8, 0.2),
-    scale: Vector3.create(6, 1.5, 0.2)
-  })
-  MeshRenderer.setBox(sign)
-  Material.setMaterial(sign, emissiveWhiteMaterial)
-  
-  // Sonido de encendido
-  AudioSource.create(sign, {
-    audioClip: { url: 'sounds/agp-sign-on.wav' },
-    volume: 0.4
-  })
-  
-  console.log("Letrero AGP creado")
 }
 
 // === RECEPCIONISTA ===
@@ -293,12 +275,19 @@ let visitorCount = 0
 function createLEDScreens() {
   // Pantalla principal (fachada frontal)
   const mainScreen = engine.addEntity()
-  Transform.create(mainScreen, { 
-    position: Vector3.create(8, 8, 0.1), 
+  Transform.create(mainScreen, {
+    position: Vector3.create(8, 8, 0.1),
     scale: Vector3.create(6, 2, 0.1),
     rotation: Quaternion.fromEulerDegrees(0, 0, 0)
   })
   MeshRenderer.setPlane(mainScreen)
+  TextShape.create(mainScreen, {
+    text: ledMessages[0].replace('{visitors}', visitorCount.toString()),
+    fontSize: 5,
+    textColor: Color4.create(0, 0.8, 1, 1),
+    outlineColor: Color4.Black(),
+    outlineWidth: 0.1
+  })
   
   // Material LED con emisión
   const ledMaterial = Material.create(mainScreen, {
@@ -323,10 +312,15 @@ function createLEDScreens() {
   })
   MeshRenderer.setPlane(sideScreen)
   Material.setMaterial(sideScreen, ledMaterial)
+  TextShape.create(sideScreen, {
+    text: "AGP HQ",
+    fontSize: 3,
+    textColor: Color4.create(0, 0.8, 1, 1),
+  })
   
   // Sistema de rotación de mensajes
   utils.timers.setInterval(() => {
-    rotateLEDMessage()
+    rotateLEDMessage(mainScreen)
   }, 5000) // Cambia cada 5 segundos
   
   // Contador de visitantes (simulado)
@@ -337,63 +331,69 @@ function createLEDScreens() {
   return { mainScreen, sideScreen }
 }
 
-function rotateLEDMessage() {
+function rotateLEDMessage(mainScreen: Entity) {
   currentMessageIndex = (currentMessageIndex + 1) % ledMessages.length
   const message = ledMessages[currentMessageIndex].replace('{visitors}', visitorCount.toString())
   
+  // Actualizar el texto
+  const textShape = TextShape.getMutable(mainScreen)
+  textShape.text = message
+
   // Efecto de parpadeo al cambiar mensaje
-  const screens = engine.getEntitiesWith(Transform, MeshRenderer)
-  screens.forEach(([entity, transform, mesh]) => {
-    if (transform.position.x === 8 && transform.position.y === 8) { // Pantalla principal
-      // Animación de brillo
-      utils.tweens.startScaling(entity, 
-        Vector3.create(6, 2, 0.1), 
-        Vector3.create(6.2, 2.2, 0.1), 
-        200, 
+  utils.tweens.startScaling(
+    mainScreen,
+    Vector3.create(6, 2, 0.1),
+    Vector3.create(6.2, 2.2, 0.1),
+    200,
+    utils.InterpolationType.EASEINOUT,
+    () => {
+      // Volver al tamaño original
+      utils.tweens.startScaling(
+        mainScreen,
+        Vector3.create(6.2, 2.2, 0.1),
+        Vector3.create(6, 2, 0.1),
+        200,
         utils.InterpolationType.EASEINOUT
       )
-      
-      // Sonido de actualización
-      AudioSource.createOrReplace(entity, {
-        audioClip: { url: 'sounds/led-update.wav' },
-        volume: 0.2
-      })
     }
-  })
+  )
   
-  // Mostrar mensaje en UI (temporal)
-  ui.displayAnnouncement(`${message}`, 3000)
+  // Sonido de actualización
+  AudioSource.createOrReplace(mainScreen, {
+    audioClip: { url: 'sounds/led-update.wav' },
+    volume: 0.2
+  })
 }
 
 // Efecto nocturno mejorado
-function enhanceNightMode() {
+function enhanceNightMode(mainScreen: Entity, sideScreen: Entity) {
   const currentHour = new Date().getHours()
   const isNight = currentHour >= 19 || currentHour <= 6
   
+  const mainScreenMaterial = Material.getPbrMaterial(mainScreen)
+  const sideScreenMaterial = Material.getPbrMaterial(sideScreen)
+
   if (isNight) {
-    // Intensificar LEDs de noche
-    const screens = engine.getEntitiesWith(Transform, Material)
-    screens.forEach(([entity, transform, material]) => {
-      if (material.material?.$case === 'pbr') {
-        material.material.pbr.emissiveIntensity = 3.0 // Más brillo
-      }
-    })
+    mainScreenMaterial.emissiveIntensity = 3.0
+    sideScreenMaterial.emissiveIntensity = 3.0
+  } else {
+    mainScreenMaterial.emissiveIntensity = 2.0
+    sideScreenMaterial.emissiveIntensity = 2.0
   }
 }
 
 
 export function main() {
-  createLEDScreens()
-  enhanceNightMode()
+  const { mainScreen, sideScreen } = createLEDScreens()
+  enhanceNightMode(mainScreen, sideScreen)
   
   // Actualizar modo nocturno cada hora
   utils.timers.setInterval(() => {
-    enhanceNightMode()
+    enhanceNightMode(mainScreen, sideScreen)
   }, 3600000) // 1 hora
   console.log("Iniciando AutoGestionPro HQ...")
   
   createBuilding()
-  createAGPSign()
   createReceptionist()
   createDrone()
   createOffices()
