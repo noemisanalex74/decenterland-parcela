@@ -1,8 +1,8 @@
 import { engine, Transform, MeshRenderer, Material, AudioSource, pointerEventsSystem, InputAction } from '@dcl/sdk/ecs'
 import { Vector3, Color4, Quaternion, Color3 } from '@dcl/sdk/math'
-import * as utils from '@dcl-sdk/utils'
+// import * as utils from '@dcl-sdk/utils'
 import { emissiveWhiteMaterial, aluminumMaterial } from './materials'
-import * as ui from '@dcl/sdk/ui' // FIX: Import ui from @dcl/sdk/ui
+// import * as ui from '@dcl/sdk/ui' // Removed UI
 
 export function createAGPSign() {
   const sign = engine.addEntity()
@@ -14,7 +14,7 @@ export function createAGPSign() {
   Material.setPbrMaterial(sign, emissiveWhiteMaterial)
 
   AudioSource.create(sign, {
-    audioClipUrl: 'sounds/agp-sign-on.wav', // FIX: audioClipUrl
+    audioClipUrl: 'sounds/agp-sign-on.wav',
     volume: 0.4
   })
 
@@ -59,8 +59,8 @@ export function createGallery() {
     MeshRenderer.setPlane(frame)
 
     Material.setPbrMaterial(frame, {
-        texture: { src: artwork.url }, // FIX: direct src
-        emissiveTexture: { src: artwork.url }, // FIX: direct src
+        texture: Material.Texture.Common({ src: artwork.url }),
+        emissiveTexture: Material.Texture.Common({ src: artwork.url }),
         emissiveIntensity: 0.4,
         emissiveColor: Color3.White(),
         roughness: 1.0
@@ -69,7 +69,8 @@ export function createGallery() {
     pointerEventsSystem.onPointerDown(
       { entity: frame, opts: { button: InputAction.IA_PRIMARY, hoverText: `Ver "${artwork.title}"` } },
       () => {
-        ui.displayAnnouncement(artwork.title, { duration: 3, color: Color4.White(), fontSize: 16 }) // FIX: ui.displayAnnouncement
+        console.log(`Viewing artwork: ${artwork.title}`)
+        // Simple visual feedback?
       }
     )
   })
@@ -95,10 +96,12 @@ export function createGallery() {
       scale: Vector3.create(0.3, 0.6, 0.3),
       parent: snackBar
     })
-    MeshRenderer.setCylinder(itemEntity, 0.5) // FIX: setCylinder takes number
-    
+    // MeshRenderer.setCylinder(itemEntity, 0.5) // setCylinder takes entity, not radius
+    MeshRenderer.setCylinder(itemEntity)
+    Transform.getMutable(itemEntity).scale = Vector3.create(0.3, 0.6, 0.3) // scale is already set in Transform.create
+
     Material.setPbrMaterial(itemEntity, {
-        baseColor: item.color,
+        albedoColor: item.color, // albedoColor, not baseColor
         metallic: 0.8,
         roughness: 0.4
     })
@@ -106,7 +109,7 @@ export function createGallery() {
     pointerEventsSystem.onPointerDown(
       { entity: itemEntity, opts: { button: InputAction.IA_PRIMARY, hoverText: `Tomar ${item.name}` } },
       () => {
-        ui.displayAnnouncement(item.message, { duration: 2, color: Color4.White(), fontSize: 14 }) // FIX: ui.displayAnnouncement
+        console.log(item.message)
       }
     )
   })

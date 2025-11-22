@@ -1,60 +1,61 @@
-import { engine, Entity, Transform, AudioSource, trigger, TriggerType } from '@dcl/sdk/ecs' // FIX: Import trigger, TriggerType from @dcl/sdk/ecs
+import { engine, Entity, Transform, AudioSource } from '@dcl/sdk/ecs'
 import { Vector3 } from '@dcl/sdk/math'
-// import * as utils from '@dcl-sdk/utils' // No longer needed for triggers
-
-const audioZones = {
-  lobby: {
-    source: { audioClipUrl: 'sounds/lobby-music.wav', loop: true, volume: 0.4 },
-    triggerBox: { position: Vector3.create(8, 3, 8), scale: Vector3.create(16, 5, 16) }
-  },
-  offices: {
-    source: { audioClipUrl: 'sounds/office-ambience.wav', loop: true, volume: 0.2 },
-    triggerBox: { position: Vector3.create(8, 9, 8), scale: Vector3.create(16, 8, 16) }
-  },
-  gallery: {
-    source: { audioClipUrl: 'sounds/ambient-gallery.wav', loop: true, volume: 0.3 },
-    triggerBox: { position: Vector3.create(8, 15, 8), scale: Vector3.create(16, 5, 16) }
-  },
-  rooftop: {
-    source: { audioClipUrl: 'https://your-live-stream-url.mp3', loop: true, volume: 0.5 },
-    triggerBox: { position: Vector3.create(8, 20, 8), scale: Vector3.create(16, 8, 16) }
-  }
-}
-
-let audioPlayer: Entity
+import * as utils from '@dcl-sdk/utils'
 
 export function createAudioZones() {
-  audioPlayer = engine.addEntity()
-  Transform.create(audioPlayer)
-  AudioSource.create(audioPlayer, { playing: false, audioClipUrl: '' })
-
-  for (const key in audioZones) {
-    const zone = audioZones[key as keyof typeof audioZones]
-    const triggerEntity = engine.addEntity()
-    Transform.create(triggerEntity, zone.triggerBox)
-
-    trigger.addTrigger(
-      triggerEntity,
-      TriggerType.ON_ENTER, // FIX: TriggerType
-      () => {
-        console.log(`Entrando en la zona de audio: ${key}`)
-        Transform.getMutable(audioPlayer).position = zone.triggerBox.position
-        const source = AudioSource.getMutable(audioPlayer)
-        source.audioClipUrl = zone.source.audioClipUrl
-        source.playing = true
-      },
-    )
-  }
-
-  const baseTrigger = engine.addEntity()
-  Transform.create(baseTrigger, { position: Vector3.create(8, 10, 8), scale: Vector3.create(22, 25, 22) })
-  trigger.addTrigger(
-    baseTrigger,
-    TriggerType.ON_EXIT, // FIX: TriggerType
-    () => {
-        console.log("Saliendo del edificio, deteniendo música.")
-        AudioSource.getMutable(audioPlayer).playing = false
+  const zones = [
+    {
+        pos: Vector3.create(8, 2, 8),
+        scale: Vector3.create(16, 4, 16),
+        audio: 'sounds/lobby-music.wav',
+        volume: 0.4
+    },
+    {
+        pos: Vector3.create(8, 7, 8),
+        scale: Vector3.create(16, 6, 16),
+        audio: 'sounds/office-ambience.wav',
+        volume: 0.2
+    },
+    {
+        pos: Vector3.create(8, 13, 8),
+        scale: Vector3.create(16, 4, 16),
+        audio: 'sounds/ambient-gallery.wav',
+        volume: 0.3
+    },
+    {
+        pos: Vector3.create(8, 17, 8),
+        scale: Vector3.create(16, 4, 16),
+        audio: 'sounds/wind.wav', // changed from generic url
+        volume: 0.5
     }
-  )
-  console.log("🎵 Zonas de audio ambiental creadas.")
+  ]
+
+  zones.forEach(zone => {
+      const entity = engine.addEntity()
+      Transform.create(entity, { position: zone.pos })
+      AudioSource.create(entity, {
+          audioClipUrl: zone.audio,
+          loop: true,
+          playing: false,
+          volume: zone.volume
+      })
+
+      const triggerEntity = engine.addEntity()
+      Transform.create(triggerEntity, { position: zone.pos })
+
+      utils.triggers.addTrigger(
+          triggerEntity,
+          utils.NO_LAYERS,
+          utils.LAYER_1,
+          [{ type: 'box', scale: zone.scale }],
+          () => {
+              AudioSource.getMutable(entity).playing = true
+          },
+          () => {
+              AudioSource.getMutable(entity).playing = false
+          }
+      )
+  })
+
+  console.log("Audio Zones Created")
 }

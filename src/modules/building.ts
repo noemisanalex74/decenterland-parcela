@@ -1,5 +1,5 @@
 import { engine, Transform, MeshRenderer, Material, pointerEventsSystem, InputAction, Schemas, GltfContainer } from '@dcl/sdk/ecs'
-import { Vector3, Quaternion, Color3 } from '@dcl/sdk/math'
+import { Vector3, Quaternion, Color3, Color4 } from '@dcl/sdk/math'
 import * as utils from '@dcl-sdk/utils'
 import { glassMaterial, aluminumMaterial } from './materials'
 
@@ -76,8 +76,8 @@ export function createOffices() {
     const imageUrl = `https://picsum.photos/seed/office${index}/800/450`
 
     Material.setPbrMaterial(screen, {
-        texture: { src: imageUrl },
-        emissiveTexture: { src: imageUrl },
+        texture: Material.Texture.Common({ src: imageUrl }),
+        emissiveTexture: Material.Texture.Common({ src: imageUrl }),
         emissiveIntensity: 0.7,
         emissiveColor: Color3.White(),
         roughness: 1.0

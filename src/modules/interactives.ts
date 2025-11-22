@@ -12,7 +12,7 @@ import {
 import { Vector3, Quaternion, Color4 } from '@dcl/sdk/math'
 import * as utils from '@dcl-sdk/utils'
 import { aluminumMaterial } from './materials'
-import * as ui from '@dcl/sdk/ui' // FIX: Import ui from @dcl/sdk/ui
+// import * as ui from '@dcl/sdk/ui' // FIX: Import ui from @dcl/sdk/ui
 
 const floors = [
   { name: "Planta Baja (Recepción)", height: 1 },
@@ -45,41 +45,23 @@ function moveElevator(elevator: Entity, targetHeight: number) {
   )
 }
 
+/*
+// Removed UI based elevator logic
 function showElevatorUI(elevator: Entity) {
-  const options = floors.map((floor, index) => ({
-    label: floor.name,
-    value: index.toString()
-  }))
-
-  ui.displayAnnouncement( // FIX: ui.displayAnnouncement
-    'Selecciona un piso:',
-    {
-      duration: 10,
-      color: Color4.White(),
-      fontSize: 14,
-      // noFullWidth: false, // This property doesn't exist in the new ui.displayAnnouncement
-      // value: string, // This is the callback
-      // options: options
-    },
-    (value: string) => { // FIX: value: string
-      const selectedFloorIndex = parseInt(value)
-      const targetHeight = floors[selectedFloorIndex].height
-      moveElevator(elevator, targetHeight)
-      ui.displayAnnouncement(`Subiendo a ${floors[selectedFloorIndex].name}...`, { duration: 3 }) // FIX: ui.displayAnnouncement
-    },
-    options
-  )
+  // ... logic ...
 }
-
+*/
 
 export function createReceptionist() {
+  // Old implementation - kept for safety but not used if scene.ts calls createEnhancedReceptionist
+  // Removed UI calls
   const receptionist = engine.addEntity()
   Transform.create(receptionist, {
     position: Vector3.create(5, 2, 5),
     scale: Vector3.create(0.8, 2, 0.8)
   })
   MeshRenderer.setCylinder(receptionist)
-  Material.setPbrMaterial(receptionist, aluminumMaterial) // FIX: setPbrMaterial
+  Material.setPbrMaterial(receptionist, aluminumMaterial)
 
   pointerEventsSystem.onPointerDown(
     { entity: receptionist, opts: { button: InputAction.IA_PRIMARY, hoverText: '🤖 Hablar con recepcionista' } },
@@ -87,15 +69,13 @@ export function createReceptionist() {
       console.log("👋 Interacción con recepcionista")
 
       AudioSource.createOrReplace(receptionist, {
-        audioClipUrl: 'sounds/reception-voice.wav', // FIX: audioClipUrl
+        audioClipUrl: 'sounds/reception-voice.wav',
         volume: 0.7,
         playing: true
       })
-
-      ui.displayAnnouncement("Bienvenidos a AutoGestionPro. ¿Cómo te llamas? Puedo ayudarte en algo?", { duration: 5, color: Color4.White(), fontSize: 16 }) // FIX: ui.displayAnnouncement
+      // ui.displayAnnouncement removed
     }
   )
-
   console.log("🤖 Recepcionista interactivo creado")
 }
 
@@ -110,7 +90,7 @@ export function createDrone() {
     scale: Vector3.create(2, 0.5, 1)
   })
   MeshRenderer.setBox(drone)
-  Material.setPbrMaterial(drone, aluminumMaterial) // FIX: setPbrMaterial
+  Material.setPbrMaterial(drone, aluminumMaterial)
 
   const seat1 = engine.addEntity()
   Transform.create(seat1, {
@@ -134,12 +114,14 @@ export function createDrone() {
       const player = engine.PlayerEntity
       const playerTransform = Transform.getMutable(player)
 
+      // Simple logic without UI
+      let boarded = false
       for (const seat of seats) {
         const seatState = SeatState.get(seat)
         if (seatState.occupiedBy === player) {
           playerTransform.parent = undefined
           SeatState.getMutable(seat).occupiedBy = undefined
-          ui.displayAnnouncement("Has bajado del drone.", { duration: 3 }) // FIX: ui.displayAnnouncement
+          console.log("Has bajado del drone.")
           return
         }
       }
@@ -149,12 +131,12 @@ export function createDrone() {
         if (!seatState.occupiedBy) {
           playerTransform.parent = seat
           SeatState.getMutable(seat).occupiedBy = player
-          ui.displayAnnouncement("¡Bienvenido a bordo del drone!", { duration: 3 }) // FIX: ui.displayAnnouncement
+          console.log("¡Bienvenido a bordo del drone!")
+          boarded = true
           return
         }
       }
-
-      ui.displayAnnouncement("El drone está lleno.", { duration: 3 }) // FIX: ui.displayAnnouncement
+      if(!boarded) console.log("El drone está lleno.")
     }
   )
 
@@ -182,7 +164,7 @@ export function createDrone() {
 
 
   AudioSource.create(drone, {
-    audioClipUrl: 'sounds/drone-helices.wav', // FIX: audioClipUrl
+    audioClipUrl: 'sounds/drone-helices.wav',
     loop: true,
     volume: 0.3,
     playing: true
@@ -192,21 +174,21 @@ export function createDrone() {
 }
 
 export function createElevator() {
+  // Legacy function
   const elevator = engine.addEntity()
   Transform.create(elevator, {
     position: Vector3.create(13, 1, 8),
     scale: Vector3.create(2, 3, 2)
   })
   MeshRenderer.setBox(elevator)
-  Material.setPbrMaterial(elevator, aluminumMaterial) // FIX: setPbrMaterial
+  Material.setPbrMaterial(elevator, aluminumMaterial)
 
   pointerEventsSystem.onPointerDown(
     { entity: elevator, opts: { button: InputAction.IA_PRIMARY, hoverText: '🛗 Usar ascensor' } },
     () => {
-      console.log("🛗 Ascensor activado - mostrando UI")
-      showElevatorUI(elevator)
+      console.log("🛗 Ascensor activado")
+      // showElevatorUI(elevator) // Removed
     }
   )
-
-  console.log("🛗 Ascensor interactivo creado con UI")
+  console.log("🛗 Ascensor interactivo creado")
 }
